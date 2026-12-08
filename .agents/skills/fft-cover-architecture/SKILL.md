@@ -161,7 +161,7 @@ description: 傅立叶指针（fft_cover）项目架构事实：座舱 HUD 界�
   多视口的画布尺寸 / 引导条压画布 % / HUD 压画布 % / 机坞死区 px / 横向溢出 / 页面滚动（`getBoundingClientRect` + 命中测试）；
   像素级对比度（逐元素取实际渲染色 + 跳过被遮挡元素）；`sizes` 尺寸普查 / `touch` 命中区普查（枚举可交互元素 rect）；
   `clutter` 信息密度（按钮 / 容器 / 发光元素 / 字符数）；`juice` 活跃度（画布区域连续帧像素变化率 + rAF 帧率）。
-  验收脚本属临时产物（`.workwork/` 已 gitignore，仓库内没有固定脚本）；需要时按 `format → svelte-check → 测试 → build → 红线静态扫描 → 画布未改动校验` 重写。测试数一律以实跑为准（取数：vitest 输出的 Tests 行）。
+  验收脚本属临时产物（`.workwork/` 已 gitignore，仓库内没有固定脚本）；验收以 `pnpm check` + 截图复核为准，测试 / 构建 / preview 冒烟以 CI 结论为准。
 - **量遮挡按「画布面积占比」判定，不看是否重叠**（例：56px 高引导条在 338px 画布上占 15%、在 886px 画布上只占 5%）。截图异常先取数据再下结论：`document.elementFromPoint` 在画布四角取顶层元素、`textContent` 核对乱码、`:focus-visible` 用 CDP 强制伪类读计算属性。e2e 冒烟必须跑 dev server、seg1 结果落 `sessionStorage['__e2eSeg1']`、每次用全新会话；空输出/白屏先验 dev server 存活（`lsof -iTCP:<端口>`）。
 - 测量口径、agent-browser 沙盒与提权、CDP 方法、flags 与 CPU 归因、e2e 脚本细节见 `references/browser-probes.md`。
 
@@ -203,14 +203,14 @@ description: 傅立叶指针（fft_cover）项目架构事实：座舱 HUD 界�
   给标签 `white-space: nowrap` + `min-width`，宁可让旁边的内容换行。
 - **媒体查询里的覆盖规则要放在样式块末尾**（同特异性靠顺序取胜），
   放在基础规则之前会被后者盖回去（踩过：横屏 / 移动端的覆盖全部失效）。
-- **改造弹层/容器结构时，先跑 div 深度追踪再提交**（此前一次连胜提示改造吞掉了
-  `.dweek` 的闭合 `</div>`，尾部替位让总数恰好平衡——svelte-check 平静、浏览器容错、
-  十几轮后才发现）。改完用深度脚本核对「final-depth=0 且无未闭合」再验证。
+- **改造弹层/容器结构时，先跑 div 深度追踪再提交**：闭合标签错位不一定会被 svelte-check
+  或浏览器容错捕获（尾部补一个 `</div>` 就能让总数平衡，实际结构却是错的）。
+  改完用深度脚本核对「final-depth=0 且无未闭合」再验证。
 - **整屏锁死后，任何新弹层都要自己内部可滚**：`html/body/#app` 已是 `height:100dvh +
 overflow:hidden`，页面不会替你滚——弹层/抽屉必须写 `max-height: calc(100dvh - 24px)` +
   `overflow-y:auto`，否则矮屏（横屏 390px 高）上按钮够不着（实测过同类问题）。
 - **`<button>` 已全局去皮**：`reset.css` 清零了 background/border/padding，凡是没有显式
-  背景的按钮都会渲染成透明（曾经成就页的白色胶囊就是没重置原生按钮导致的）。
+  背景的按钮都会渲染成透明。
   新增图标键/标签键时用 `game-ui.css` 的 `.g-btn` 或自己声明背景。
 - **全屏座舱的四区尺寸走令牌**：`--hud-h` / `--cmd-h` / `--dock-w` / `--tab-h`；
   媒体查询覆盖规则要放在样式块末尾（同特异性靠顺序取胜）。

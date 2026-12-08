@@ -1,12 +1,12 @@
 ---
 name: fft-cover-gemini-review
-description: fft_cover 的 UI 评审工作流：agent-browser 截图 → Gemini 网页评审 → worktree 落地。含截图场景与视口清单、评审 prompt 约定、Gemini 网页自动化的项目侧坑、以及"用户不在场禁止 CDP"红线。触发：给 fft_cover 做 UI 审查、截对照图、用 Gemini 网页分析截图、批量评审与复评；需要知道本项目截图落盘位置或评审 prompt 写法时加载。通用 Gemini 网页自动化机制见用户级 skill browser-automation-safety。
+description: fft_cover 的 UI 评审工作流：agent-browser 截图 → Gemini 网页评审 → worktree 落地。含截图场景与视口清单、评审 prompt 约定、Gemini 网页自动化的项目侧坑、以及"用户不在场禁止 CDP"红线。触发：给 fft_cover 做 UI 审查、截对照图、用 Gemini 网页分析截图、批量评审与复评；需要知道本项目截图落盘位置或评审 prompt 写法时加载。通用 Gemini 网页自动化机制见本 skill 的 references/gemini-web-automation.md。
 ---
 
 # fft_cover · 截图 → Gemini 网页评审
 
-**浏览器自动化一律 agent-browser**。通用机制（上传、菜单渲染、回答采集、后台标签节流、profile/session）见用户级 skill
-`browser-automation-safety` 的 `gemini-web-automation.md`（其 references 目录）；本文件只记 fft_cover 专属流程与红线。
+**浏览器自动化一律 agent-browser**。通用机制（上传、菜单渲染、回答采集、后台标签节流、profile/session）见本 skill 的
+`references/gemini-web-automation.md`；本文件只记 fft_cover 专属流程与红线。
 
 ## 红线（先读）
 
@@ -49,14 +49,14 @@ agent-browser screenshot --if-changed .workwork/ui-audit/20-desktop-title.png
 - 模型：默认 Flash-Lite 快跑；要 Pro / Argon 质量时分两步——配额耗尽的菜单项带 `disabled` 类且点击无效，用尽但可点时菜单项文本会带
   重置时间（「用量限额重置时间：…」）；等重置后再跑，或接受 Flash-Lite 结果 + 人工把关。低 / 中 / 高「思考等级」在二级菜单，
   Flash-Lite 无需 thinking tier。
-- 具体命令、上传 / 菜单 / 采集四坑的通用写法**见用户级 skill `browser-automation-safety` 的 `gemini-web-automation.md`（其 references 目录）**，不要在项目里复写一套。
+- 具体命令、上传 / 菜单 / 采集四坑的通用写法**见 `references/gemini-web-automation.md`**，不要在项目里复写一套。
 
-### 3. 落地（worktree → 验证 → ff-only）
+### 3. 落地（worktree → 验证 → PR）
 
 - 评审结论按「影响度高 / 中 / 低」分组，只取可落地的项；改动在 worktree 分支进行，别在主检出改。
-- 验收：`pnpm exec prettier --check .` → `pnpm check`（svelte-check）→ `pnpm test` → `pnpm build` 全过，再做端到端截图复核
-  （复评 prompt 用同一 Gemini 会话上下文）。
-- 合并统一 `git merge --ff-only`；提交信息与推送纪律见用户级 skill `git-workflow`。
+- 验收只保留本地 `pnpm check`（svelte-check）+ 端到端截图复核（复评 prompt 用同一 Gemini 会话上下文）；
+  `test` / `build` / preview 冒烟等其余检查以 CI 结论为准（见项目 `AGENTS.md`「CI 门禁与本地验证分工」）。
+- 合并统一走 PR：推工作分支 → 开 PR → CI 全绿后 `gh pr merge --rebase --delete-branch`；提交信息与推送纪律见用户级 skill `git-workflow`。
 
 ## 评审 prompt 写法（项目约定）
 
@@ -70,8 +70,8 @@ agent-browser screenshot --if-changed .workwork/ui-audit/20-desktop-title.png
 ## 已知坑
 
 - **Gemini 网页自动化的通用机制不在本文件复写**：后台标签 rAF 导致「上传和工具」菜单里 `input[type=file]` 恒为 0、
-  上传与读取回答的判据（`textContent` vs `innerText`）、Flash-Lite / Argon 配额与重渲染复位、未登录形态——统一见用户级 skill
-  `browser-automation-safety` 的 `gemini-web-automation.md`（其 references 目录）。
+  上传与读取回答的判据（`textContent` vs `innerText`）、Flash-Lite / Argon 配额与重渲染复位、未登录形态——统一见本 skill 的
+  `references/gemini-web-automation.md`。
 - **dev server 死了会伪装成页面空白**：eval 空输出 / 脚本挂起时先 `lsof -iTCP:5200 -sTCP:LISTEN` 验存活
   （端口约定：UI 评审用 5200，`scripts/e2e-smoke.md` 的 e2e 用 5199；以启动日志里的实际 URL 为准）。
 - **`ps` 在沙盒里被拒**（`/bin/ps: Operation not permitted`）：查监听用 `lsof -nP -iTCP:<port> -sTCP:LISTEN`；
