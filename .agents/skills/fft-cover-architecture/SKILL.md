@@ -106,7 +106,7 @@ description: 傅立叶指针（fft_cover）项目架构事实：座舱 HUD 界�
 
 ## 存档与玩法语义
 
-存档键（`src/lib/game/constants.ts`；进度类登记在 `SAVE_KEYS`、偏好类在 `PREF_KEYS`，两类都参与备份）：
+存档键（键名在 `src/lib/game/constants.ts`；`SAVE_KEYS`/`PREF_KEYS` 分组与持久化在 `src/lib/game/save.ts`；两类都参与备份）：
 
 | 键 | 内容 | 备注 |
 | --- | --- | --- |
