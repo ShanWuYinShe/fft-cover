@@ -6,7 +6,7 @@ services:
     restart: unless-stopped
     networks:
       ipvlan_docker:
-        ipv6_address: 2605:a141:2322:2623:1::60
+        ipv6_address: "${FFT_IPV6_ADDRESS:-fd00::2}"
     volumes:
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
       - ./cert:/etc/nginx/certs:ro
