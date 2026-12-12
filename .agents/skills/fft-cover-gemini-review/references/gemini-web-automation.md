@@ -63,7 +63,7 @@
 （截图/e2e/登录态操作）固定用 **一个** profile + 固定 session 名（本项目实例：
 /tmp/<项目>-agent-profile + session auto），每条调用显式带 --session 与 --profile，
 缺一个就会落到 wrapper 注入的默认临时 profile（假性数据「丢失」）。位置选 /tmp
-而非 home：home 下 Chrome 运行时写入被 DSH 沙盒拒（exit 21，privileged 单命令
+而非 home：home 下 Chrome 运行时写入被沙盒拒（本机 DSH 实测 exit 21，privileged 单命令
 只覆盖那一次执行）；/tmp 已实测可写且全机可达，代价是机器重启后 profile 清空
 （需重新登录一次）。另：agent-browser eval 结果输出走 stderr，2>/dev/null 会
 误判为无输出。清理旧 profile 先 du 盘点并确认无活进程占用（ProcessSingleton）。
