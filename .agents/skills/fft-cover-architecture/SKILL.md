@@ -101,7 +101,7 @@ description: 傅立叶指针（fft_cover）项目架构事实：座舱 HUD 界�
   空闲 CPU 主要来自「每帧重画静态背景」（判据：停掉 rAF 降到 0.1%）。
 - **TDZ 白屏**：在 `Stage.svelte` 新增 `let skyGrad = null` 这类缓存变量时，**必须声明在 `resize()` 之前**——
   `resize()` 在组件初始化阶段就被 `$effect` 调用，声明在后面会抛 `ReferenceError: skyGrad is not defined` 并整页白屏。
-- **长文件先分页读全、再整文件写回**：`read` 末尾会标总行数（截断时 `of N`，读完时 `total N lines`）；累计行数不到 N 就带 `offset` 续读，`N` 与 `wc -l` 不一致或末尾没有总行数标注时一律按「未确认读全」处理——此时「读全文 → 回写」会丢行，只能用 `edit` 定点改或 node 脚本按字符串替换。确认读满 N 行后才可整文件写回；改完 `wc -l` 核对行数、`svelte-check` 复核。
+- **长文件先分页读全、再整文件写回**：以 `wc -l` 与文件末尾行号确认已读全；累计行数不到总行数时一律按「未确认读全」处理——此时禁止「读全文 → 回写」（会丢行），只能定点编辑或用 node 脚本按字符串替换。确认读满 N 行后才可整文件写回；改完 `wc -l` 核对行数、`svelte-check` 复核。
 - 帧率/活跃度/CPU 归因的测量口径与禁用 flags 见 `references/browser-probes.md`。
 
 ## 存档与玩法语义

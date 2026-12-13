@@ -15,7 +15,7 @@ description: fft_cover 的 UI 评审工作流：agent-browser 截图 → Gemini 
   把「等用户在场 / 重启 Chrome 后再试」写进交接说明。状态探测优先走无副作用通道（读文件、`lsof`），而不是发起连接本身。
 - **禁止自研 spawn Chrome / 固定端口 CDP 直连管线**（反模式，用户级红线：Dock 身份劫持的根因）：
   禁止新增或运行任何自研截图/Gemini 脚本；
-  截图与 Gemini 操作统一走 `agent-browser`（wrapper 内置 chrome-guard 与孤儿收割）。owner 掉线交给 wrapper 自愈，不纠缠重连。
+  截图与 Gemini 操作统一走 `agent-browser`（仅当用户主动提出操作其日常 Chrome 时，才按 references 的直连 CDP 例外流程执行）（wrapper 内置 chrome-guard 与孤儿收割）。owner 掉线交给 wrapper 自愈，不纠缠重连。
 - 不 kill / 不重启用户 Chrome、不反复重连（每次重连 = 弹窗风险）；Gemini 登录态跟着 agent-browser profile 走，别指望别的 profile 自带登录。
 
 ## 现行管线（三步）
@@ -74,7 +74,7 @@ agent-browser screenshot --if-changed .workwork/ui-audit/20-desktop-title.png
   `references/gemini-web-automation.md`。
 - **dev server 死了会伪装成页面空白**：eval 空输出 / 脚本挂起时先 `lsof -iTCP:5200 -sTCP:LISTEN` 验存活
   （端口约定：UI 评审用 5200，`scripts/e2e-smoke.md` 的 e2e 用 5199；以启动日志里的实际 URL 为准）。
-- **`ps` 在沙盒里被拒**（`/bin/ps: Operation not permitted`）：查监听用 `lsof -nP -iTCP:<port> -sTCP:LISTEN`；
+- **沙盒可能拒 `ps`**（如报 `/bin/ps: Operation not permitted` 时）：查监听用 `lsof -nP -iTCP:<port> -sTCP:LISTEN`；
   确认进程归属用 `lsof -a -p <pid> -d cwd -Fn`；清理只 kill 自己起的实例（按端口逐个核对）。
 
 ## 已知限制

@@ -11,7 +11,7 @@
 --pin-tab` 钉住自己的标签（`tab new <url>` 时带 `--pin-tab` 即建即钉），之后所有
 命令（含截图）只打该标签，用户看哪都不影响。
 
-**唯一可行方案：直连 CDP 用 `Input.dispatchDragEvent` 做真实文件拖拽**
+**例外场景（仅限用户主动提出操作日常 Chrome 时）：直连 CDP 用 `Input.dispatchDragEvent` 做真实文件拖拽**
 （4/4 图片全部附加成功、缩略图完整渲染、Gemini 正常受理）。
 
 **CDP 会话全程复用（弹窗铁律）：整个任务只允许发生一次 browser 级 WS 握手、一次 target attach——下述流程第 1-2 步建立连接后，取坐标、拖拽、输入、发送、轮询响应（第 3-7 步）全部复用这条连接与这个 attach session，直到任务结束。禁止每步操作重开 WS 或重 attach。意外断线只允许单次退避重连；连续失败说明 Chrome 端状态已变，停下来报告用户，严禁循环重连（每条新握手都弹一次窗）。**
@@ -64,7 +64,7 @@
 /tmp/<项目>-agent-profile + session auto），每条调用显式带 --session 与 --profile，
 缺一个就会落到 wrapper 注入的默认临时 profile（假性数据「丢失」）。位置选 /tmp
 而非 home：home 下 Chrome 运行时写入被沙盒拒（本机 DSH 实测 exit 21，privileged 单命令
-只覆盖那一次执行）；/tmp 已实测可写且全机可达，代价是机器重启后 profile 清空
+只覆盖那一次执行；其他 harness 按其沙盒放行配置选择可写的 profile 目录）；/tmp 已实测可写且全机可达，代价是机器重启后 profile 清空
 （需重新登录一次）。另：agent-browser eval 结果输出走 stderr，2>/dev/null 会
 误判为无输出。清理旧 profile 先 du 盘点并确认无活进程占用（ProcessSingleton）。
 

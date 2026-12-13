@@ -6,7 +6,7 @@
 
 - 浏览器自动化必须走 skill `agent-browser`，不写自研管线。**不要再写自建 CDP 截图脚本**；
   `.workwork/` 下的 `capture.mjs`/`audit.mjs` 只作参考，禁止新增同类脚本。
-- `agent-browser` 在 workspace-write 沙盒下会因 `~/.agent-browser` 不可写而硬失败；本机约定是**以固有权限运行**它
+- `agent-browser` 在目录放行未覆盖 `~/.agent-browser` 的沙盒会话下会因不可写而硬失败（DSH 为 workspace-write 模式，其他 harness 按其放行配置）；本机约定是**以固有权限运行**它
   （保住 Chrome 原生沙盒 + 全机共享 daemon），不是绕过沙盒。
 - 常用：`agent-browser set viewport 1440 900` → `open <url>` → `wait --fn "!!document.querySelector('canvas')"` →
   `screenshot --if-changed name.png`；量指标用 `eval "<表达式>"`（结果自己解析）。**务必 `agent-browser close` 收尾**；
@@ -44,10 +44,10 @@
 - **按文本找按钮必须先去空白**：中文按钮的视觉文本带字间空格（textContent 是「继 续 旋 转」），
   `b.textContent.includes('继续旋转')` 恒不命中；且 `find(...)?.click()` 静默落空、自己拼的返回字符串照常打印，极易误判已点击。
   正确写法：`[...document.querySelectorAll('button')].find(b => b.textContent.replace(/\s/g, '').includes('继续旋转'))?.click()`。
-- **沙盒里 `ps` 被拒**（`/bin/ps: Operation not permitted`）：查监听进程用 `lsof -nP -iTCP:<port> -sTCP:LISTEN`；
+- **沙盒可能拒 `ps`**（如报 `/bin/ps: Operation not permitted` 时）：查监听进程用 `lsof -nP -iTCP:<port> -sTCP:LISTEN`；
   确认某进程是不是自己起的用 `lsof -a -p <pid> -d cwd -Fn`（看 cwd）或 `lsof -a -p <pid> -Fn | grep <profile 目录名>`。
   **清理只 kill 自己起的**（按端口逐个核对），别人的实例（如用户自己跑着的 dev server）原样留着。
-- **worktree 里软链 node_modules 会让 `git status` 出现未跟踪项**：`.gitignore` 的 `node_modules/` 只匹配真目录、不匹配软链。
+- **worktree 内不要软链 `node_modules` 进提交视野**：`.gitignore` 的 `node_modules/` 只匹配真目录、不匹配软链；提交前删除该软链，需要依赖时在 worktree 内重新安装。
   清理 worktree 前**先 `rm` 这个软链**（删软链不会动主树），否则 `git worktree remove` 会因未跟踪文件失败，而 `--force` 有删穿主树依赖的风险。
   **`git add -A` 也会把软链带进提交**——
   **规定动作顺序：验证完成 → `rm node_modules`（软链）→ 再 `git add -A && git commit`**，把删软链放在提交命令**之前**，
