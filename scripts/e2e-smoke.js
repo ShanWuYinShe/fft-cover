@@ -4,21 +4,13 @@
 // 用途：合并第 49/70/80 轮的手工冒烟——全关精确解、模式载入、续玩、
 //       成就/图鉴 UI、控制台错误收集。改完核心逻辑后跑一遍当回归。
 //
-// 前置（agent-browser 会话）: 受限会话对该命令申请 danger-full-access(2026-10-14 晚起
-//   提权原生启动,不再重定向 socket/注入 --no-sandbox)
-//   agent-browser --session <名> --profile "$PWD/prof" open http://localhost:5199/
-//   agent-browser --session <名> open http://localhost:5199/   # 双开模式
-//   # 清存档 + 关掉首访遮罩：
-//   agent-browser --session <名> eval "localStorage.clear(); localStorage.setItem('fft-pointers-flags-v1', JSON.stringify({ seenTitle: true, tutorialSeen: true })); 'ok'"
-//   agent-browser --session <名> reload
-//
-// 运行：
-//   agent-browser --session <名> eval "$(cat .workwork/e2e-smoke.js)"
+// 前置：dev server 监听 5199；上游 agent-browser CLI 已安装。
+// 运行：bash scripts/e2e-smoke.sh [url]
+// runner 创建唯一 session，清存档并关闭首访遮罩，正常、异常或信号退出都由 trap 关闭会话。
 //
 // 输出：JSON（steps / errs）。errs 应为空；steps 抽查关键值。
 // 注意：本脚本以异步 IIFE 结尾且最后会 reload——eval 直接返回可能拿到
-// null。结果已落 sessionStorage['__e2eSeg1']，reload 后读取即可：
-//   agent-browser --session <名> eval "sessionStorage.getItem('__e2eSeg1')"
+// null。结果落 sessionStorage['__e2eSeg1']，runner 在 reload 后轮询并读取。
 // =====================================================================
 (async () => {
   const out = { errs: [], steps: [] };

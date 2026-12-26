@@ -1,7 +1,7 @@
 /**
  * 端到端冒烟巡检·第二段：刷新后的续玩 + UI 抽查。
  * 前置：先运行 e2e-smoke.js（它会以 location.reload() 结束第一段）。
- * 用法：agent-browser --session <名> eval "$(cat scripts/e2e-smoke-part2.js)"
+ * 用法：由 scripts/e2e-smoke.sh 在同一唯一会话中执行。
  *
  * 期望：resumed 以 custom- 开头；achvCount=22；dexChapters=7；errs 为空。
  */
