@@ -38,7 +38,7 @@
 - **清空进度武装态超时**：存档 tab 的「清空进度」两步确认，武装态（确认清空？）4 秒后自动解除（`confirmTimer` + onDestroy 清理）——
   武装态不超时解除时，「点一下走开回来再点」会误清存档；数据安全控件的标准做法就是自动解除。
   验证坑：Svelte 状态更新在微任务批量刷 DOM，点击后**同 tick** 查询读到的还是更新前的文案，要等两个 rAF 再断言；
-  agent-browser 长 await 的 eval 不可靠，用两段式（先装状态再读）。
+  上游 agent-browser 长 await 的 eval 不可靠，用两段式（先装状态再读）。
 - **菜单项反馈不可见**：MoreMenu 的 `run()` 先 `open=false` 再执行 handler——选中项上的反馈标签（如「✓ 已复制战报」）随菜单卸载，用户永远看不到。
   菜单动作的结果反馈一律走 `uiState.setShareNote()` 全局 toast（分享战报/保存成绩图已接，含失败分支的诚实提示）；持久按钮（如每日分享）的内联标签不受此限。
   另：headless 下剪贴板 `write` 与 `execCommand` 都会失败，恰好可用来验证失败分支。

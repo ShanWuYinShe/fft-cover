@@ -154,16 +154,16 @@ description: 傅立叶指针（fft_cover）项目架构事实：座舱 HUD 界�
 
 ## 浏览器验证与 e2e
 
-- **浏览器验证统一走 agent-browser**（不要自研 CDP 管线）。常用：
-  `agent-browser set viewport 1440 900` → `open <url>` → `wait --fn "!!document.querySelector('canvas')"` → `screenshot --if-changed name.png`；
-  量指标用 `eval "<表达式>"`（结果自己解析）。**务必 `agent-browser close` 收尾**；全机 owner daemon（`--remote-debugging-port=0` 那批进程）不受影响，别去 kill。
-- **量尺口径**（改布局/对比度/热区前先量；量尺脚本不在库内，按口径用 `agent-browser eval` 重写）：
+- **浏览器验证**：交互式操作走当前 harness 的原生浏览器/CUA；可重复脚本断言使用上游 `agent-browser` CLI，不维护自建 wrapper 或全机共享 owner，也不写自研 CDP 管线。常用：
+  `agent-browser --session <唯一名> set viewport 1440 900` → `open <url>` → `wait --fn "!!document.querySelector('canvas')"` → `screenshot --if-changed name.png`；
+  量指标用 `eval "<表达式>"`（结果自己解析）。任务结束只关闭自己创建的 session；端到端两段脚本由 `scripts/e2e-smoke.sh` 统一创建并在 trap 中关闭。
+- **量尺口径**（改布局/对比度/热区前先量；量尺脚本不在库内，按口径用上游 `agent-browser eval` 临时重写）：
   多视口的画布尺寸 / 引导条压画布 % / HUD 压画布 % / 机坞死区 px / 横向溢出 / 页面滚动（`getBoundingClientRect` + 命中测试）；
   像素级对比度（逐元素取实际渲染色 + 跳过被遮挡元素）；`sizes` 尺寸普查 / `touch` 命中区普查（枚举可交互元素 rect）；
   `clutter` 信息密度（按钮 / 容器 / 发光元素 / 字符数）；`juice` 活跃度（画布区域连续帧像素变化率 + rAF 帧率）。
   验收脚本属临时产物（`.workwork/` 已 gitignore，仓库内没有固定脚本）；验收以 `pnpm check` + 截图复核为准，测试 / 构建 / preview 冒烟以 CI 结论为准。
 - **量遮挡按「画布面积占比」判定，不看是否重叠**（例：56px 高引导条在 338px 画布上占 15%、在 886px 画布上只占 5%）。截图异常先取数据再下结论：`document.elementFromPoint` 在画布四角取顶层元素、`textContent` 核对乱码、`:focus-visible` 用 CDP 强制伪类读计算属性。e2e 冒烟必须跑 dev server、seg1 结果落 `sessionStorage['__e2eSeg1']`、每次用全新会话；空输出/白屏先验 dev server 存活（`lsof -iTCP:<端口>`）。
-- 测量口径、agent-browser 沙盒与提权、CDP 方法、flags 与 CPU 归因、e2e 脚本细节见 `references/browser-probes.md`。
+- 测量口径、当前 harness 的沙盒处理、CDP 方法、flags 与 CPU 归因、e2e 脚本细节见 `references/browser-probes.md`。
 
 ## 改动前速查
 
@@ -225,7 +225,7 @@ overflow:hidden`，页面不会替你滚——弹层/抽屉必须写 `max-height
 
 ## 已知限制
 
-- agent-browser 长会话跑多步 e2e 不可靠（session 劣化），全流程自动化需独立 Playwright 实例（未立项，等用户决定）。
+- 上游 `agent-browser` 长会话跑多步 e2e 不可靠（session 劣化），因此每次运行创建唯一 session，并由 runner 在正常、异常和信号退出时关闭。
 - 结算卡重开（📊 结算卡）后的主按钮文案是短标签（如「▶ 椭圆」），首次结算是「▶ 下一关 · 椭圆」——同一功能两种渲染状态
   （解锁庆祝 vs 常规导航），有意设计。
 

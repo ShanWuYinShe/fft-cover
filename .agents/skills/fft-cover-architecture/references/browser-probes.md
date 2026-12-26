@@ -2,19 +2,16 @@
 
 本文件是 SKILL.md「浏览器验证与 e2e」的细节，以及测量口径与基线数据。
 
-## agent-browser（唯一浏览器入口）
+## 浏览器入口
 
-- 浏览器自动化必须走 skill `agent-browser`，不写自研管线。**不要再写自建 CDP 截图脚本**；
-  `.workwork/` 下的 `capture.mjs`/`audit.mjs` 只作参考，禁止新增同类脚本。
-- `agent-browser` 在目录放行未覆盖 `~/.agent-browser` 的沙盒会话下会因不可写而硬失败（DSH 为 workspace-write 模式，其他 harness 按其放行配置）；本机约定是**以固有权限运行**它
-  （保住 Chrome 原生沙盒 + 全机共享 daemon），不是绕过沙盒。
-- 常用：`agent-browser set viewport 1440 900` → `open <url>` → `wait --fn "!!document.querySelector('canvas')"` →
-  `screenshot --if-changed name.png`；量指标用 `eval "<表达式>"`（结果自己解析）。**务必 `agent-browser close` 收尾**；
-  全机 owner daemon（`--remote-debugging-port=0` 那批进程）不受影响，别去 kill。
+- 交互式操作走当前 harness 的原生浏览器/CUA；可重复脚本断言使用上游 `agent-browser` CLI。不要自建 CDP 截图管线，也不要维护全机共享 owner；`.workwork/` 下的临时脚本只作本次任务证据。
+- 每次自动化使用唯一的 `--session <名>`；用例或脚本结束只执行 `agent-browser --session <名> close` 关闭自己的会话，不调用 `close --all`。端到端两段冒烟统一用 `scripts/e2e-smoke.sh`。
+- 常用：`agent-browser --session <名> set viewport 1440 900` → `open <url>` → `wait --fn "!!document.querySelector('canvas')"` → `screenshot --if-changed name.png`；量指标用 `eval "<表达式>"`（结果自己解析）。
+- 受沙盒限制导致 `~/.agent-browser` 不可写时，按当前 harness 的目录放行或提权机制处理，不重定向 `HOME`，也不关闭 Chrome 原生沙盒。
 
 ## 量尺脚本与基线
 
-- **量尺脚本不在库内**，按下面口径用 `agent-browser eval` 重写：
+- **量尺脚本不在库内**，按下面口径用上游 `agent-browser eval` 临时重写：
   多视口的画布尺寸 / 引导条压画布 % / HUD 压画布 % / 机坞死区 px / 横向溢出 / 页面滚动（`getBoundingClientRect` + 命中测试）。
   基线（当前实现）：引导条压画布 **0 / 0 / 0**（竖屏/横屏/桌面）；机坞死区 **0 / 0 / 0**；HUD 压画布手机竖屏 7.7%（收集读数单行「收集 0/24」）。
   `CanvasHUD.svelte` 里**没有任何基于高度的隐藏规则**，`@media` 只有 901px/900px/640px+竖屏/900px+横屏/reduced-motion 五组，横屏档 `629-633` 只 `display:none` `.star-meter`。
@@ -39,7 +36,7 @@
 - **渲染复核的探测法**：截图看着「画布变暗了」不要凭肉眼断定，用 `document.elementFromPoint` 在画布四个采样点取顶层元素——
   返回 `CANVAS` 且 `filter:none` 就说明没有浮层遮挡。同理，缩略图里的中文看起来像乱码时，先取 `textContent` 核对，别急着报 bug。
 - **后台标签与 rAF**：Chrome 对后台标签节流 rAF（实测 hidden tab 3 秒 0 帧），测量前必须把标签置前台/活动。
-- **eval 长脚本不可靠**：agent-browser 对长 await 的 eval 有超时/不可靠问题，用两段式（先装状态/监听器，再读取）；
+- **eval 长脚本不可靠**：上游 agent-browser 对长 await 的 eval 有超时/不可靠问题，用两段式（先装状态/监听器，再读取）；
   Svelte 状态更新在微任务批量刷 DOM，点击后同 tick 读到的还是旧值，要等两个 rAF 再断言。
 - **按文本找按钮必须先去空白**：中文按钮的视觉文本带字间空格（textContent 是「继 续 旋 转」），
   `b.textContent.includes('继续旋转')` 恒不命中；且 `find(...)?.click()` 静默落空、自己拼的返回字符串照常打印，极易误判已点击。
@@ -57,7 +54,7 @@
 ## CPU 与渲染归因（识别 `--disable-gpu` 类反模式）
 
 **反模式**：自起 headless Chrome 时带 `--disable-gpu`——它把 Chrome 打进软件光栅，活动标签渲染 CPU 从 ~12% 涨到 73–87%、
-空实例从 8.6% 涨到 42.4%。现行浏览器统一由 agent-browser 托管，**不要再自己带 flags 起 Chrome**；以下数据只用于识别同类问题。
+空实例从 8.6% 涨到 42.4%。脚本化验证统一由上游 agent-browser 启动独立实例，**不要自己带 flags 起 Chrome**；以下数据只用于识别同类问题。
 
 - 受控对比（整棵 Chrome 进程树 CPU 时间累加，同一页面 12 秒）：正常（默认 GPU）+4.30s ≈ **35.8%**；`--disable-gpu` +11.63s ≈ **96.9%**
   ——软件光栅让整树 CPU 占用涨到约 **2.7 倍**。注意要测**整棵树**：主进程 cputime 几乎不变（1.46s vs 1.41s，它只做调度），
