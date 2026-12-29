@@ -17,20 +17,19 @@ pnpm build
 | skill | 管什么 |
 |---|---|
 | `fft-cover-architecture` | 架构事实：画布坐标与性能、存档/玩法、声音引擎、浏览器验证 |
-| `fft-cover-ui-review` | UI 审查流程：真实截图取证，由当前多模态 agent 直接评审，需要独立意见时派发子代理 |
 
 > 新增 skill 时同步本表——漏索引时系统仍会挂载，但 AI 很难主动想到加载它。
 
 ## 维护提醒
 
-本文件与 skill 里的路径/命令断言，改动布局或评审流程后必须复核；
+本文件与 skill 里的路径/命令断言，改动构建、玩法或验证流程后必须复核；
 跑 `~/.agents/bin/skill-lint ~/work/fft_cover/.agents/skills` 可机器检查失效引用。
 
 ## CI 门禁与本地验证分工
 
 重活（依赖安装、全量单测、构建、preview 冒烟）一律交给 GitHub Actions，本地只跑秒级检查。
 完整流程见全局 skill `github-ci-flow`：开发分支推送 → `gh pr create` → `gh pr checks --watch`
-全绿 → `gh pr merge --rebase --delete-branch` → 本地 `git pull --ff-only` 并清理 worktree。
+全绿 → `gh pr merge --rebase --delete-branch` → 本地 `git pull --ff-only`。worktree 交由当前 harness 管理。
 
 - 本地（提交前，秒级）：`pnpm check`（svelte-check 全量类型/模板检查）
 - CI 覆盖（`.github/workflows/ci.yml`，job `fft-cover (Vite+Svelte)`）：`pnpm install --frozen-lockfile` → `pnpm check` → `pnpm test`（vitest）→ `pnpm build` → preview 冒烟（起 `vite preview` 断言 HTTP 200 + HTML）→ 上传 `dist/` 产物（保留 7 天）；push main 与 PR 均触发
