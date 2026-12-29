@@ -16,7 +16,7 @@ pnpm build
 
 | skill | 管什么 |
 |---|---|
-| `fft-cover-architecture` | 架构事实：座舱 HUD 满屏浮层布局、机坞三段、断点、入口去重、糖果星域视觉体系 |
+| `fft-cover-architecture` | 架构事实：画布坐标与性能、存档/玩法、声音引擎、浏览器验证 |
 | `fft-cover-ui-review` | UI 审查流程：真实截图取证，由当前多模态 agent 直接评审，需要独立意见时派发子代理 |
 
 > 新增 skill 时同步本表——漏索引时系统仍会挂载，但 AI 很难主动想到加载它。
